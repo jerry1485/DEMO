@@ -34,8 +34,8 @@ A deep learning project for generating realistic talking face videos from audio 
 
 1. Clone this repository:
 ```bash
-git clone https://github.com/YOUR_USERNAME/YOUR_REPO_NAME.git
-cd YOUR_REPO_NAME
+git clone https://github.com/jerry1485/DEMO.git 
+cd DEMO
 ```
 
 2. Install dependencies:
@@ -43,11 +43,6 @@ cd YOUR_REPO_NAME
 pip install -r requirements.txt
 ```
 
-3. Download pretrained models and place them in `checkpoints/`:
-- `float.pth` - OT model weights
-- `wav2vec2-base-960h/` - Audio encoder
-- `wav2vec-english-speech-emotion-recognition/` - Emotion recognition model
-- FGC model weights (appearance, motion, audio, generator)
 
 ## Usage
 
@@ -62,47 +57,6 @@ python generate.py \
     --eye_path <path_to_eye_driving_image> \
     --res_video_path <output_video_path>
 ```
-
-### Parameters
-
-| Parameter | Description | Default |
-|-----------|-------------|---------|
-| `--ref_path` | Reference face image | Required |
-| `--aud_path` | Audio file (WAV format) | Required |
-| `--pose_path` | Pose driving image/folder | Required |
-| `--exp_path` | Expression driving image/folder | Required |
-| `--eye_path` | Eye driving image/folder | Required |
-| `--emo` | Emotion control | None (auto-detect) |
-| `--a_cfg_scale` | Audio guidance scale | 2.0 |
-| `--nfe` | Number of function evaluations | 10 |
-| `--no_crop` | Disable face cropping | False |
-
-### Emotion Control
-
-You can specify the emotion for generation:
-```bash
-python generate.py ... --emo happy
-```
-
-Available emotions: `angry`, `disgust`, `fear`, `happy`, `neutral`, `sad`, `surprise`
-
-## Model Architecture
-
-### OT (Optimal Transport / Flow Matching)
-
-The core video generation model using Flow Matching technique:
-- **AudioEncoder**: Extracts audio features using Wav2Vec2
-- **Audio2Emotion**: Predicts emotion from audio
-- **FlowMatchingTransformer (FMT)**: Generates motion latents
-- **MotionAutoencoder**: Encodes/decodes facial motion
-
-### FGC (Face Generation Control)
-
-Extracts control signals from driving inputs:
-- **net_appearance**: Identity/appearance features
-- **net_motion**: Head pose, eye, emotion features
-- **net_audio**: Audio-driven mouth features
-- **net_generator**: Final image synthesis
 
 ## Requirements
 
