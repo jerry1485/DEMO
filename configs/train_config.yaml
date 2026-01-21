@@ -1,0 +1,274 @@
+# FLOATv2 Model Training Configuration
+version: "1.0"
+
+# Experiment configuration
+experiment:
+  name: "float_v2_training"
+  description: "FLOATv2 training with audio and reference image conditions only"
+  tags: ["float", "audio2video", "flow-matching", "no-text"]
+
+# FLOATv2 Model Training Configuration
+version: "1.0"
+
+# Experiment configuration
+experiment:
+  name: "float_v2_training"
+  description: "FLOATv2 training with audio and reference image conditions only"
+  tags: ["float", "audio2video", "flow-matching", "no-text"]
+
+# Data configuration
+data:
+  preprocessed_dir: "./preprocessed_data_gpu"     # Preprocessed data directory
+  train_index_path: "./preprocessed_data_gpu/metadata/train_index_gpu.json"
+  
+  # Data loading
+  batch_size: 8                               # Much smaller batch size for stability
+  num_workers: 16                              # Number of data loading workers (increased for GPU performance)
+  pin_memory: true                            # Pin memory for faster GPU transfer
+  shuffle: true                               # Shuffle training data
+  val_split: 0.2                              # Validation split ratio
+  
+  # Video configuration  
+  video_length: null                        # Number of frames per training clip (null = use full video length)
+  max_video_length: 60                       # Maximum video length when using full videos (to prevent OOM)
+  frame_skip: 1                               # Frame skipping interval
+  random_start: false                         # Random starting frame for clips (disabled when using full video)
+  
+  # Data augmentation
+  augmentation:
+    horizontal_flip: 0.5                      # Probability of horizontal flip
+    color_jitter: 0.1                         # Color jitter strength
+    noise_augmentation: 0.05                  # Noise augmentation strength
+    
+  # Dropout ratios for conditional training
+  dropout:
+    audio_dropout: 0.1                        # Audio condition dropout ratio
+    reference_dropout: 0.05                   # Reference image dropout ratio
+
+# Model configuration
+model:
+  # FLOAT core parameters (must match original)
+  dim_w: 512                    # Face latent dimension
+  dim_a: 512                    # Audio dimension
+  dim_e: 7                      # Emotion dimension (7 basic emotions)
+  dim_h: 1024                   # Hidden dimension
+  dim_m: 20                     # Motion dimension
+  
+  # Transformer configuration
+  fmt_depth: 8                  # Flow Matching Transformer depth
+  num_heads: 8                  # Number of attention heads
+  mlp_ratio: 4.0               # MLP expansion ratio
+  
+  # NEW: Sliding window processing for long sequences
+  fmt_window_size: 60           # Window size for FMT processing (was hardcoded)
+  fmt_overlap_size: 10          # Overlap between windows for smooth transitions
+  fmt_use_sliding_window: true  # Enable sliding window for sequences > window_size
+  
+  # NEW: Numerical stability improvements
+  numerical_stability:
+    enabled: true               # Enable all numerical stability features
+    gradient_clip_value: 0.3    # Gradient clipping threshold (was 0.2)
+    output_clamp_range: [-10.0, 10.0]  # Clamp model outputs to prevent overflow
+    input_clamp_range: [-5.0, 5.0]     # Clamp inputs to FMT windows
+    nan_fallback_std: 0.1       # Standard deviation for NaN fallback tensors
+    use_stable_softmax: true    # Use numerically stable softmax implementation
+    epsilon: 1e-8               # Small epsilon for numerical stability
+  
+  # Input configuration
+  input_size: 512               # Input image size
+  fps: 25                       # Video frame rate
+  sampling_rate: 16000          # Audio sampling rate
+  
+  # Model paths
+  pretrained_float: "./checkpoints/float.pth"              # Pretrained FLOAT model
+  wav2vec_model: "./checkpoints/wav2vec2-base-960h"        # Wav2Vec2 model
+  audio2emotion_model: "./checkpoints/wav2vec-english-speech-emotion-recognition"
+  
+  # Audio encoder configuration
+  only_last_features: true     # Use only last layer features from Wav2Vec2 (768-dim vs 12*768-dim)
+  
+  # Classifier-free guidance scales
+  a_cfg_scale: 2.0              # Audio condition guidance scale
+  r_cfg_scale: 1.0              # Reference image guidance scale  
+  e_cfg_scale: 1.0              # Emotion guidance scale
+  
+  # Noise generation parameters
+  fix_noise_seed: false         # Fix noise seed for reproducibility during training
+  seed: 42                      # Random seed
+  
+  # Attention mechanism parameters
+  attention_window: 5           # Attention window size for Flow Matching Transformer
+  
+  # Dropout probabilities for conditional training
+  audio_dropout_prob: 0.1       # Audio condition dropout probability
+  ref_dropout_prob: 0.05        # Reference image dropout probability  
+  emotion_dropout_prob: 0.1     # Emotion condition dropout probability
+  
+  # VAE configuration (from reference implementation)
+  vae_checkpoint: "vae_checkpoint.pth"
+  vae_stride: [4, 8, 8]         # VAE stride configuration  
+  patch_size: [1, 2, 2]         # Patch size for transformer
+  
+  # Model dtype
+  dtype: "torch.float32"        # Model data type
+  vae_dtype: "torch.float16"    # VAE data type for memory efficiency
+
+# Training configuration  
+training:
+  # Optimization
+  learning_rate: 0.001         # Standard learning rate for Flow Matching (1e-4)
+  weight_decay: 0.01            # Weight decay
+  adam_beta1: 0.9               # Adam beta1
+  adam_beta2: 0.999             # Adam beta2  
+  adam_epsilon: 0.0001          # Larger Adam epsilon (1e-4) for numerical stability
+  
+  # Learning rate schedule
+  lr_scheduler: "linear_warmup" # Use linear warmup for more stable start
+  warmup_steps: 1000            # Extended warmup for ultra-stable start
+  max_epochs: 10000               # Maximum training epochs
+  
+  # Gradient management
+  gradient_clip: 0.5            # Conservative gradient clipping for maximum stability
+  accumulate_grad_batches: 1    # Gradient accumulation steps
+  
+  # Mixed precision
+  use_amp: true                 # Use automatic mixed precision
+  amp_dtype: "float16"          # AMP data type
+
+# Flow Matching scheduler configuration
+scheduler:
+  type: "FlowMatchDiscreteScheduler"
+  shift: 3.0                    # Time shift parameter
+  weighting_scheme: "sd3"       # Loss weighting scheme
+  num_train_timesteps: 1000     # Number of training timesteps
+  reverse: true                 # Reverse diffusion
+  solver: "euler"               # ODE solver
+
+# Loss configuration
+loss:
+  # Conditioning dropout ratios
+  uncond_ratio: 0.1             # Unconditional training ratio
+  
+  # FLOAT Loss weights (Equations 11 and 12) - Ultra conservative for stability
+  base_loss_weight: 1         # Ultra-conservative Optimal Transport loss weight (ℒ_OT)
+  velocity_loss_weight: 1    # Ultra-conservative Velocity consistency loss weight (ℒ_vel)
+  second_order_weight: 0.0      # Second-order temporal consistency (acceleration)
+  
+  # Additional loss components
+  face_loss_weight: 10.0        # Face region loss weight (if used)
+  perceptual_loss_weight: 0.0   # Perceptual loss weight (if used)
+  
+  # Noise configuration
+  noise_offset: 0.05            # Reduced noise offset for gentler training
+  
+  # Loss monitoring
+  log_loss_breakdown: true      # Enable detailed loss component logging
+  loss_log_frequency: 50        # Log loss breakdown every N steps
+
+# Checkpointing configuration
+checkpoints:
+  save_dir: "./train_checkpoints"     # Checkpoint save directory  
+  save_every_n_steps: 1000      # Save checkpoint every N steps
+  max_checkpoints: 10000           # Maximum number of checkpoints to keep
+  
+  # Validation and generation
+  generate_video_steps: 1000    # Generate test video every N steps (increased to reduce interruption)
+  validate_every_n_steps: 2000  # Validation every N steps
+  
+  # Checkpoint content
+  save_optimizer: true          # Save optimizer state
+  save_scheduler: true          # Save scheduler state
+  
+  # EMA (Exponential Moving Average)
+  use_ema: true                # Use EMA for model weights
+  ema_decay: 0.999            # EMA decay rate
+
+# Validation configuration
+validation:
+  # Test data configuration
+  test_videos: 5               # Number of test videos to generate
+  test_video_length: 60        # Length of test videos
+  
+  # Generation parameters
+  guidance_scale: 2.0          # Classifier-free guidance scale
+  num_inference_steps: 10      # Number of inference steps
+  
+  # Quality metrics
+  compute_fid: true           # Compute FID score
+  compute_lpips: true         # Compute LPIPS score
+  compute_sync_score: false   # Compute audio-visual sync score (requires additional models)
+
+# 统一日志配置 - 支持 TensorBoard 和 SwanLab
+logging:
+  enabled: true                # 启用日志记录
+  backend: "tensorboard"       # 日志后端: "tensorboard" 或 "swanlab"
+  project_name: "float-v2-training"    # SwanLab项目名称 (TensorBoard忽略)
+  experiment_name: "Numerical-Stability-Fix"  # 实验名称
+  
+  # 通用日志配置
+  log_every_n_steps: 50        # 每 N 步记录指标
+  log_gradients: false         # 记录梯度直方图
+  log_parameters: false        # 记录参数直方图  
+  log_videos: true             # 记录生成的视频
+  
+  # 视频日志
+  max_logged_videos: 3         # 每步最多记录的视频数
+  video_log_steps: 1000        # 每 N 步记录视频
+  
+  # 标签和描述
+  tags: ["FLOAT", "video-generation", "numerical-stability", "flow-matching"]
+  description: "修复第10轮训练崩溃问题，使用超保守参数设置，统一监控系统"
+
+# TensorBoard 专用配置 (向后兼容)
+tensorboard:
+  enabled: true                # 启用 TensorBoard 日志记录
+  log_dir: "./runs"            # TensorBoard 日志目录
+  comment: "FLOAT-Stable"      # 运行标识符
+  experiment_name: "Numerical-Stability-Fix"  # 实验名称
+  
+  # 日志配置
+  log_every_n_steps: 50        # 每 N 步记录指标
+  log_gradients: false         # 记录梯度直方图
+  log_parameters: false        # 记录参数直方图  
+  log_videos: true             # 记录生成的视频
+  
+  # 视频日志
+  max_logged_videos: 3         # 每步最多记录的视频数
+  video_log_steps: 1000        # 每 N 步记录视频
+  
+  # TensorBoard 特色配置
+  flush_secs: 30               # 自动保存间隔
+  max_queue: 10                # 最大队列大小
+  write_graph: false           # 是否记录计算图 (可能很大)
+  
+  # 标签和描述
+  tags: ["FLOAT", "video-generation", "numerical-stability", "flow-matching"]
+  description: "修复第10轮训练崩溃问题，使用超保守参数设置，TensorBoard本地监控"
+
+# Hardware configuration
+hardware:
+  device: "cuda"               # Training device
+  num_gpus: 1                  # Number of GPUs
+  mixed_precision: true        # Use mixed precision training
+  
+  # Memory optimization
+  gradient_checkpointing: true # Use gradient checkpointing
+  cpu_offload: false          # Offload models to CPU when not in use
+  
+  # Performance
+  compile_model: false        # Use torch.compile (experimental)
+  
+# Debugging configuration  
+debug:
+  enabled: false              # Enable debug mode
+  overfit_single_batch: false # Overfit on single batch for debugging
+  fast_dev_run: false         # Fast development run
+  check_val_every_n_epoch: 1  # Validation frequency for debugging
+  skip_data_validation: true  # Skip data loader validation for faster startup (when stuck)
+  
+# Resume training
+resume:
+  checkpoint_path: null       # Path to checkpoint to resume from
+  resume_optimizer: false     # Don't resume optimizer for new LR
+  resume_scheduler: false     # Don't resume scheduler for new LR
+  strict_loading: false       # Strict checkpoint loading

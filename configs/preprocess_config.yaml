@@ -1,0 +1,81 @@
+# FLOATv2 Data Preprocessing Configuration
+version: "1.0"
+
+# Input configuration
+input:
+  # Supported video file extensions
+  video_extensions: ['.mp4', '.avi', '.mov', '.mkv', '.wmv', '.flv', '.MP4', '.AVI', '.MOV']
+
+# Output configuration  
+output:
+  base_dir: "./preprocessed_data"
+
+# Video processing configuration
+video:
+  target_fps: 25.0              # Target video frame rate
+  target_width: 512             # Target video width (for reference)
+  target_height: 512            # Target video height (for reference)
+  quality_threshold: 0.8        # Video quality threshold (0-1)
+
+# Audio processing configuration
+audio:
+  target_sample_rate: 16000     # Target audio sample rate (Hz)
+  wav2vec_model_path: "./checkpoints/wav2vec2-base-960h"
+  mel_spectrogram:
+    n_mels: 80                  # Number of mel-frequency bins
+    hop_length: 160             # Hop length for STFT
+    win_length: 1024            # Window length for STFT
+    fmin: 125                   # Minimum frequency (Hz)
+    fmax: 7600                  # Maximum frequency (Hz)
+  normalize_audio: true         # Whether to normalize audio
+  extract_features: true        # Whether to extract Wav2Vec2 features
+
+# Face detection and cropping configuration
+face:
+  target_size: 512              # Target face crop size (512x512)
+  detection_confidence: 0.95    # Face detection confidence threshold
+  crop_scale: 1.6               # Crop scale factor around face bbox
+  max_frames_per_video: null    # Maximum frames per video (null for all frames)
+  frame_interval: 1             # Process every N-th frame (1 for all frames)
+  save_landmarks: false         # Whether to save facial landmarks
+  
+# Processing configuration
+processing:
+  multiprocessing: false        # Enable multiprocessing (disabled by default due to serialization issues)
+  max_workers: 1                # Number of worker processes (1 for single-threaded)
+  chunk_size: 1                 # Number of videos per worker chunk
+  memory_limit_gb: 16           # Memory limit per worker (GB)
+  
+# GPU acceleration configuration
+gpu:
+  enabled: true                 # Enable GPU acceleration
+  device_ids: [0, 1]           # GPU device IDs to use (null for auto-detect all GPUs)
+  batch_size: 8                 # Batch size for GPU processing
+  memory_fraction: 0.8          # Fraction of GPU memory to use
+  face_detection:
+    batch_size: 8               # Batch size for face detection
+    detection_confidence: 0.95  # Face detection confidence on GPU
+  audio_processing:
+    batch_size: 4               # Batch size for audio processing
+    wav2vec_batch_size: 2       # Batch size for Wav2Vec2 processing
+    mel_batch_size: 8           # Batch size for mel spectrogram generation
+  
+# Quality control
+quality:
+  min_video_duration: 1.0       # Minimum video duration (seconds)
+  max_video_duration: 300.0     # Maximum video duration (seconds)  
+  min_face_size: 64             # Minimum face size in pixels
+  face_detection_required: true # Require successful face detection
+  audio_required: true          # Require successful audio extraction
+
+# Logging configuration
+logging:
+  level: "INFO"                 # Logging level (DEBUG, INFO, WARNING, ERROR)
+  save_logs: true               # Whether to save logs to file
+  log_format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+
+# Data validation
+validation:
+  validate_after_processing: true    # Run validation after processing
+  check_file_integrity: true        # Check file integrity
+  sample_validation_count: 10       # Number of samples to validate deeply

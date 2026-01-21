@@ -1,0 +1,144 @@
+# GPU-Accelerated Preprocessing Configuration for FLOATv2
+# Optimized settings for GPU processing pipeline
+
+# Input configuration
+input:
+  video_extensions: ['.mp4', '.avi', '.mov', '.mkv', '.wmv', '.flv', '.MP4', '.AVI', '.MOV']
+  
+# Audio processing configuration (GPU-optimized)
+audio:
+  target_sample_rate: 16000
+  wav2vec_model_path: './checkpoints/wav2vec2-base-960h'
+  
+  # GPU-specific audio settings
+  gpu_batch_size: 32          # Audio processing batch size
+  enable_gpu_resampling: true  # Use torchaudio GPU resampling
+  enable_gpu_mel: true         # Use GPU mel-spectrogram
+  
+  # Audio features
+  mel_spectrogram:
+    n_fft: 1024
+    hop_length: 256
+    n_mels: 80
+    f_min: 0
+    f_max: 8000
+  
+  mfcc:
+    n_mfcc: 13
+  
+  # Frame alignment settings
+  frame_alignment_tolerance: 0.02  # 2% tolerance for frame alignment
+
+# Video processing configuration (GPU-optimized)
+video:
+  target_fps: 25.0
+  target_width: 512
+  target_height: 512
+  
+  # GPU-specific video settings
+  gpu_frame_batch_size: 16     # Video frame processing batch size
+  enable_gpu_interpolation: true  # Use GPU frame interpolation
+  enable_gpu_enhancement: false   # Optional: GPU frame enhancement
+  
+  # FPS conversion settings
+  conversion_method: 'auto'     # 'simple', 'precise', or 'auto'
+  fps_tolerance: 0.1           # FPS tolerance for validation
+  frame_tolerance: 2           # Frame count tolerance
+  duration_tolerance: 0.1      # Duration tolerance in seconds
+
+# Face detection and cropping configuration (GPU-optimized)
+face:
+  target_size: 512
+  detection_confidence: 0.95
+  crop_scale: 1.6
+  
+  # GPU-specific face processing settings
+  gpu_face_batch_size: 8       # Face detection batch size (GPU memory limited)
+  enable_gpu_face_detection: true    # Use GPU face detection
+  enable_gpu_face_cropping: true     # Use GPU face cropping
+  
+  # Face detection settings
+  detection_model: 'auto'      # 'auto' will use best available GPU model
+  landmark_model: '2D'         # '2D' or '3D' landmarks
+  
+  # Quality thresholds
+  min_face_size: 64           # Minimum face size in pixels
+  max_faces_per_frame: 1      # Maximum faces to detect per frame
+
+# Output configuration
+output:
+  base_dir: './preprocessed_data_gpu'
+  
+  # File naming
+  video_suffix: '_25fps'
+  audio_suffix: '_16khz'
+  reference_suffix: '_ref'
+  
+  # Quality settings
+  video_quality: 23           # CRF value for video encoding (lower = better)
+  image_quality: 95           # JPEG quality for face crops
+
+# Processing configuration (GPU-optimized)
+processing:
+  multiprocessing: false      # Disable for GPU (memory conflicts)
+  gpu_memory_optimization: true   # Enable GPU memory optimizations
+  
+  # GPU settings
+  device: 'auto'             # 'auto', 'cuda', 'cuda:0', 'cpu'
+  mixed_precision: true      # Use mixed precision for memory savings
+  pin_memory: true          # Pin memory for faster GPU transfers
+  
+  # Batch processing settings
+  enable_batch_processing: true
+  max_batch_memory_gb: 6.0   # Maximum GPU memory to use for batches
+  
+  # Error handling
+  continue_on_error: true
+  max_retries: 2
+  
+  # Progress reporting
+  progress_update_interval: 10  # Update progress every N videos
+
+# Validation configuration
+validation:
+  # Alignment validation
+  frame_count_tolerance: 2
+  frame_count_percent_tolerance: 0.02
+  duration_tolerance: 0.1
+  
+  # Quality validation
+  min_face_detection_rate: 0.8
+  min_video_duration: 1.0     # Minimum video duration in seconds
+  max_video_duration: 300.0   # Maximum video duration in seconds
+  
+  # GPU-specific validation
+  validate_gpu_memory: true   # Check GPU memory usage
+  validate_gpu_performance: true  # Log GPU performance metrics
+
+# Logging configuration
+logging:
+  level: 'INFO'
+  log_gpu_stats: true        # Log GPU memory and performance stats
+  save_processing_stats: true
+  
+  # Performance monitoring
+  profile_gpu_usage: false    # Enable for detailed GPU profiling
+  monitor_memory_usage: true
+
+# Advanced GPU settings
+gpu:
+  # Memory management
+  empty_cache_frequency: 10   # Clear cache every N videos
+  max_memory_fraction: 0.9   # Maximum GPU memory to use (fraction)
+  
+  # Performance optimization
+  cudnn_benchmark: true      # Enable cuDNN benchmarking
+  deterministic: false       # Set to true for reproducible results (slower)
+  
+  # Multi-GPU settings (experimental)
+  multi_gpu: false
+  gpu_ids: [0]              # List of GPU IDs to use
+  
+  # Fallback settings
+  fallback_to_cpu: true     # Fallback to CPU if GPU fails
+  cpu_fallback_threshold: 3  # Switch to CPU after N GPU failures

@@ -1,0 +1,33 @@
+# SwanLab 配置示例
+# 基于现有的 train_config.yaml，仅修改日志配置为 SwanLab
+
+# 从 train_config.yaml 继承所有配置，仅覆盖日志部分
+# 使用方法: python training/fast_train_float.py --config configs/swanlab_config.yaml
+
+# 统一日志配置 - 使用 SwanLab 后端
+logging:
+  enabled: true                # 启用日志记录
+  backend: "swanlab"           # 使用 SwanLab 后端
+  project_name: "float-v2-training"    # SwanLab项目名称
+  experiment_name: "v4.7-best-swanlab"  # 实验名称
+  
+  # 通用日志配置
+  log_every_n_steps: 50        # 每 N 步记录指标
+  log_gradients: false         # 记录梯度直方图
+  log_parameters: false        # 记录参数直方图  
+  log_videos: true             # 记录生成的视频
+  
+  # 视频日志
+  max_logged_videos: 3         # 每步最多记录的视频数
+  video_log_steps: 1000        # 每 N 步记录视频
+  
+  # 标签和描述
+  tags: ["FLOAT", "video-generation", "swanlab", "flow-matching", "v4.7"]
+  description: "FLOAT v4.7 训练，使用 SwanLab 监控系统"
+
+# 保留 tensorboard 配置以维持向后兼容性，但会被忽略
+tensorboard:
+  enabled: false               # 禁用 TensorBoard（因为使用SwanLab）
+  log_dir: "./runs"
+  comment: "FLOAT-SwanLab"
+  experiment_name: "swanlab-migration"
