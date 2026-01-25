@@ -43,6 +43,10 @@ cd DEMO
 pip install -r requirements.txt
 ```
 
+3. Download pretrained models and place them in `checkpoints/`:
+- `wav2vec2-base-960h/` - Audio encoder
+- `wav2vec-english-speech-emotion-recognition/` - Emotion recognition model
+- FGC model weights (appearance, motion, audio, generator)
 
 ## Usage
 
